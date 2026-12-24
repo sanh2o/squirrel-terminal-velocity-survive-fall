@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Calculator · Why a Squirrel Survives a Skyscraper Fall</title>
+<meta name="description" content="Dial body mass (kg), drag area (m²), and drag coefficient">
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero" style="padding-bottom:0">
+  <div class="kicker">Interactive Lab · #412 · Wild animal, insect &amp; biomechanical engineering</div>
+  <h1>Dial body mass (kg), drag area (m²), and drag coefficient</h1>
+</section>
+<div class="calc">
+  <aside class="card side">
+<div class="ctl"><label>Body mass (kg) <span class="v" id="l-m"></span></label><input id="r-m" type="range" min="0.05" max="120" step="0.25" value="0.5"></div>
+<div class="ctl"><label>Projected area (m²) <span class="v" id="l-a"></span></label><input id="r-a" type="range" min="0.01" max="1.2" step="0.01" value="0.06"></div>
+<div class="ctl"><label>Posture (Cd) <span class="v" id="l-c"></span></label><select id="r-c"><option value="1.25">Splayed parachute (1.25)</option><option value="0.72">Belly-to-earth (0.72)</option><option value="0.4">Head-first dive (0.40)</option></select></div>
+  </aside>
+  <section>
+    <div class="kpis" id="ck" style="margin-bottom:16px"></div>
+    <div class="card panel">
+      <h3 id="cc-title">Terminal speed (m/s) as mass grows at fixed area</h3>
+      <div id="cc"></div>
+      <p class="small" style="margin:8px 0 0;color:var(--ink2)" id="cc-note"></p>
+    </div>
+  </section>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { terminalVelocityMs, impactEnergyJ, equivDropM } from './js/model.js';
+renderChrome({"brandMain": "v_t ∝ L^(1/2)", "brandSub": "Haldane Square-Cube Scaling", "repo": "https://github.com/sanh2o/squirrel-terminal-velocity-survive-fall", "tabs": [["home", "index.html", "Overview"], ["calc", "calculator.html", "Calculator"], ["meth", "methods.html", "Methods"]], "active": "calc", "footerHtml": "<span>Zero-LLM browser math · URL-synced parameters</span><span>MIT License</span>"});
+const data = await (await fetch('./data/study.json')).json();
+const params = new URLSearchParams(location.search);
+document.querySelectorAll('input[type="range"],select').forEach((el, i) => {
+  const key = el.id || `p${i}`;
+  if (params.has(key)) {
+    const v = params.get(key);
+    if (el.tagName === 'SELECT') {
+      if ([...el.options].some((o) => o.value === v)) el.value = v;
+    } else if (Number.isFinite(Number(v))) {
+      const num = Number(v);
+      const lo = el.min === '' ? -Infinity : Number(el.min);
+      const hi = el.max === '' ? Infinity : Number(el.max);
+      el.value = String(Math.min(hi, Math.max(lo, num)));
+    }
+  }
+});
+const rm = document.getElementById('r-m'), ra = document.getElementById('r-a'), rc = document.getElementById('r-c');
+function render() {
+  const m = +rm.value, a = +ra.value, cd = +rc.value;
+  const v = terminalVelocityMs(m, a, cd), e = impactEnergyJ(m, a, cd), d = equivDropM(v);
+  document.getElementById('l-m').textContent = `${m.toFixed(2)} kg`;
+  document.getElementById('l-a').textContent = `${a.toFixed(2)} m²`;
+  document.getElementById('l-c').textContent = `${cd.toFixed(2)}`;
+  document.getElementById('ck').innerHTML = `<div class="kpi ${v < 15 ? 'good' : v < 30 ? 'warn' : 'bad'}"><b>${fmt.n(v, 1)} m/s</b><span>Terminal speed</span></div><div class="kpi"><b>${fmt.n(v * 3.6, 0)} km/h</b><span>Impact speed</span></div><div class="kpi"><b>${fmt.n(d, 1)} m</b><span>Vacuum drop equiv.</span></div><div class="kpi"><b>${fmt.n(e, 0)} J</b><span>Kinetic energy</span></div>`;
+  document.getElementById('cc-note').textContent = v < 14 ? 'High survivability band — roughly a single-storey hop.' : 'Danger band: kinetic energy scales rapidly with both mass and v².';
+  const host = clear(document.getElementById('cc')), W = 560, H = 195, maxV = Math.max(40, terminalVelocityMs(120, a, cd) * 1.05);
+  const sx = scale(0, 120, 48, W - 24), sy = scale(0, maxV, 160, 20);
+  const g = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart' }, host);
+  const pts = []; for (let x = 0.5; x <= 120; x += 3) pts.push(`${x === 0.5 ? 'M' : 'L'}${sx(x)},${sy(terminalVelocityMs(x, a, cd))}`);
+  svg('path', { d: pts.join(' '), fill: 'none', stroke: COL.teal, 'stroke-width': 2.5 }, g);
+  svg('circle', { cx: sx(m), cy: sy(v), r: 6, fill: v < 15 ? COL.sage : COL.terra, stroke: '#F2EFE8', 'stroke-width': 2 }, g);
+  [0, 30, 60, 90, 120].forEach(x => text(g, sx(x), 180, `${x} kg`, { 'text-anchor': 'middle', 'font-size': 9.5 }));
+}
+[rm, ra, rc].forEach(e => { e.addEventListener('input', render); e.addEventListener('change', render); });
+render();
+;(() => {
+  const sync = () => {
+    const qs = new URLSearchParams();
+    document.querySelectorAll('input[type="range"],select').forEach((el, i) => qs.set(el.id || `p${i}`, el.value));
+    if ([...qs.keys()].length) history.replaceState(null, '', `?${qs.toString()}`);
+  };
+  document.querySelectorAll('input[type="range"],select').forEach((el) => {
+    el.addEventListener('input', sync);
+    el.addEventListener('change', sync);
+  });
+})();
+</script>
+</body></html>

@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { terminalVelocityMs, impactEnergyJ, equivDropM } from '../web/js/model.js';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const data = JSON.parse(fs.readFileSync(path.join(root, 'web/data/study.json'), 'utf8'));
+
+test('ant terminal velocity < 3 m/s', () => assert.ok(terminalVelocityMs(0.000005, 0.000012, 1.1) < 3.0));
+test('squirrel terminal velocity ~9-12 m/s', () => { const v = terminalVelocityMs(0.5, 0.06, 1.25); assert.ok(v > 8 && v < 13); });
+test('human belly-to-earth ~45-60 m/s', () => { const v = terminalVelocityMs(75, 0.7, 0.72); assert.ok(v > 45 && v < 60); });
+test('horse falls faster than human', () => assert.ok(terminalVelocityMs(500, 1.1, 0.8) > terminalVelocityMs(75, 0.7, 0.72)));
+test('squirrel impact energy < 50 J', () => assert.ok(impactEnergyJ(0.5, 0.06, 1.25) < 50));
+test('human impact energy > 80000 J', () => assert.ok(impactEnergyJ(75, 0.7, 0.72) > 80000));
+test('equivDropM of 10 m/s is ~5.1 m', () => assert.ok(Math.abs(equivDropM(10) - 5.097) < 0.05));
+test('quadrupling mass doubles v_t', () => assert.ok(Math.abs(terminalVelocityMs(4, 0.1, 1) / terminalVelocityMs(1, 0.1, 1) - 2) < 1e-9));
+test('larger area lowers v_t', () => assert.ok(terminalVelocityMs(0.5, 0.1, 1) < terminalVelocityMs(0.5, 0.05, 1)));
+test('larger Cd lowers v_t', () => assert.ok(terminalVelocityMs(0.5, 0.05, 1.4) < terminalVelocityMs(0.5, 0.05, 0.7)));
+test('species speeds match square-cube with parachute tail', () => { const v = data.species.map(s => terminalVelocityMs(s.m_kg, s.a_m2, s.cd)); assert.ok(v[0] < v[2] && v[2] < v[1] && v[2] < v[3] && v[3] < v[4] && v[4] < v[5]); });
+test('dataset has 6 species', () => assert.equal(data.species.length, 6));

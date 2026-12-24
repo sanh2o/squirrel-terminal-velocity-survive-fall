@@ -1,0 +1,57 @@
+{
+  "meta": {
+    "num": 412,
+    "slug": "squirrel-terminal-velocity-survive-fall",
+    "title": "Why a Squirrel Survives a Skyscraper Fall",
+    "question": "Can you drop a squirrel from a 100-storey skyscraper and watch it casually run away?",
+    "parent": "PowerLawAtlas",
+    "section": "V",
+    "section_name": "Wild animal, insect & biomechanical engineering",
+    "places": [
+      "GLOBAL",
+      "US",
+      "CA",
+      "IN"
+    ],
+    "note": "Parameters from published literature, engineering standards, or exact math; scenario presets are illustrative."
+  },
+  "rho": 1.225,
+  "species": [
+    {
+      "name": "Ant",
+      "m_kg": 5e-06,
+      "a_m2": 1.2e-05,
+      "cd": 1.1
+    },
+    {
+      "name": "Mouse",
+      "m_kg": 0.025,
+      "a_m2": 0.0025,
+      "cd": 1.0
+    },
+    {
+      "name": "Squirrel (splayed)",
+      "m_kg": 0.5,
+      "a_m2": 0.06,
+      "cd": 1.25
+    },
+    {
+      "name": "House cat",
+      "m_kg": 4.2,
+      "a_m2": 0.09,
+      "cd": 1.0
+    },
+    {
+      "name": "Human (belly-to-earth)",
+      "m_kg": 75.0,
+      "a_m2": 0.7,
+      "cd": 0.72
+    },
+    {
+      "name": "Horse",
+      "m_kg": 500.0,
+      "a_m2": 1.1,
+      "cd": 0.8
+    }
+  ]
+}
